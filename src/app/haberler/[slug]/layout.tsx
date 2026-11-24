@@ -1,12 +1,57 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { createSeoMetadata } from '@/lib/seo';
+import { cache } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import JsonLd from '@/components/JsonLd';
+import { absoluteUrl, breadcrumbJsonLd, createSeoMetadata } from '@/lib/seo';
 import { getRequestSiteConfig } from '@/lib/server-seo';
+
+// SEO: başlık/açıklama yazının kendi alanlarından (önceden slug'dan üretiliyordu) + BlogPosting şeması (ALCEIX)
+export const revalidate = 600;
 
 type Props = {
   children: ReactNode;
   params: Promise<{ slug: string }>;
 };
+
+type NewsDoc = {
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  content?: string;
+  imageUrl?: string;
+  tags?: string[];
+  isActive?: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+};
+
+function createSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .trim();
+}
+
+function stripHtml(html: string): string {
+  return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > 40 ? cut.slice(0, space) : cut).trim() + '…';
+}
 
 function titleFromSlug(slug: string) {
   return slug
@@ -16,21 +61,90 @@ function titleFromSlug(slug: string) {
     .join(' ');
 }
 
+function toIso(value: unknown): string | undefined {
+  if (!value) return undefined;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'object' && value !== null && 'toDate' in value && typeof (value as { toDate: unknown }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().toISOString();
+  }
+  return undefined;
+}
+
+const getAllNews = cache(async (): Promise<NewsDoc[]> => {
+  try {
+    const snapshot = await getDocs(collection(db, 'haberler'));
+    return snapshot.docs.map((doc) => doc.data() as NewsDoc);
+  } catch (error) {
+    console.error('Haber SEO verisi okunamadı:', error);
+    return [];
+  }
+});
+
+async function findNews(slug: string): Promise<NewsDoc | null> {
+  const all = await getAllNews();
+  return all.find((h) => h.isActive !== false && Boolean(h.title) && createSlug(h.title || '') === slug) ?? null;
+}
+
+function imageFor(haber: NewsDoc | null): string | undefined {
+  return haber?.imageUrl && /^https?:\/\//.test(haber.imageUrl) ? haber.imageUrl : undefined;
+}
+
 export async function generateMetadata({ params }: Omit<Props, 'children'>): Promise<Metadata> {
   const [{ slug }, site] = await Promise.all([params, getRequestSiteConfig()]);
-  const title = titleFromSlug(slug);
+  const haber = await findNews(slug);
+  const title = haber?.title || titleFromSlug(slug);
+  const summary = haber ? haber.subtitle || haber.description || stripHtml(haber.content || '') : '';
+  const description = summary
+    ? shorten(summary, 155)
+    : shorten(`${site.name} blog: ${title}. Yeminli tercüme, noter onaylı tercüme ve resmi evrak süreçleri hakkında bilgi alın.`, 155);
 
   return createSeoMetadata({
     title,
-    description: `${site.name} blog: ${title}. Yeminli tercüme, noter onaylı tercüme ve resmi evrak süreçleri hakkında bilgi alın.`,
+    description,
     path: `/haberler/${slug}`,
-    image: '/beyvip/hero.png',
-    keywords: [title.toLocaleLowerCase('tr-TR'), `${site.locationName.toLocaleLowerCase('tr-TR')} tercume`],
+    image: imageFor(haber) || '/beyvip/hero.png',
+    keywords: [...(haber?.tags ?? []), title.toLocaleLowerCase('tr-TR'), `${site.locationName.toLocaleLowerCase('tr-TR')} tercume`],
     type: 'article',
+    publishedTime: toIso(haber?.createdAt),
+    modifiedTime: toIso(haber?.updatedAt),
     site,
   });
 }
 
-export default function NewsDetailLayout({ children }: Props) {
-  return children;
+export default async function NewsDetailLayout({ children, params }: Props) {
+  const [{ slug }, site] = await Promise.all([params, getRequestSiteConfig()]);
+  const haber = await findNews(slug);
+  const path = `/haberler/${slug}`;
+  const jsonLd = haber && haber.title
+    ? [
+        breadcrumbJsonLd(
+          [
+            { name: 'Ana Sayfa', path: '/' },
+            { name: 'Blog', path: '/haberler' },
+            { name: haber.title, path },
+          ],
+          site
+        ),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: haber.title,
+          description: shorten(haber.subtitle || haber.description || stripHtml(haber.content || ''), 300),
+          image: absoluteUrl(imageFor(haber) || site.defaultImage, site),
+          datePublished: toIso(haber.createdAt),
+          dateModified: toIso(haber.updatedAt) || toIso(haber.createdAt),
+          author: { '@type': 'Organization', name: site.name, url: site.url },
+          publisher: { '@type': 'Organization', name: site.name, logo: { '@type': 'ImageObject', url: absoluteUrl(site.logo, site) } },
+          mainEntityOfPage: absoluteUrl(path, site),
+          inLanguage: 'tr-TR',
+        },
+      ]
+    : null;
+
+  return (
+    <>
+      {jsonLd && <JsonLd data={jsonLd} />}
+      {children}
+    </>
+  );
 }
