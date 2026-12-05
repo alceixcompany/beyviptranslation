@@ -61,6 +61,28 @@ function titleFromSlug(slug: string) {
     .join(' ');
 }
 
+// SEO: 65 karakteri aşan başlığı ayraçta ya da kelime sınırında kısaltır (görünen başlık değişmez) (ALCEIX)
+function fitTitle(title: string): string {
+  const t = title.trim();
+  if (t.length <= 65) return t;
+  for (const sep of [': ', '? ', ' – ', ' - ', ', ']) {
+    const i = t.indexOf(sep);
+    if (i >= 30 && i < 65) return t.slice(0, sep.startsWith('?') ? i + 1 : i).trim();
+  }
+  const words = t.slice(0, 61).split(/\s+/);
+  if (t.charAt(61) !== ' ') words.pop();
+  while (words.length > 3 && ['ve', 'ile', 'için', 'bir', 'da', 'de', 'ne', 'mi', 'veya'].includes(words[words.length - 1].toLocaleLowerCase('tr-TR'))) words.pop();
+  return words.join(' ').replace(/[,:;–-]+$/, '').trim();
+}
+
+// Alt başlık kısaysa (<90) yazı gövdesinin başıyla tamamlanır
+function metaSummary(haber: NewsDoc): string {
+  const lead = (haber.subtitle || haber.description || '').trim();
+  const body = stripHtml(haber.content || '');
+  if (lead.length >= 90 || !body) return lead || body;
+  return (lead + (lead && !/[.!?]$/.test(lead) ? '.' : '') + ' ' + body).trim();
+}
+
 function toIso(value: unknown): string | undefined {
   if (!value) return undefined;
   if (typeof value === 'string') return value;
@@ -93,13 +115,13 @@ export async function generateMetadata({ params }: Omit<Props, 'children'>): Pro
   const [{ slug }, site] = await Promise.all([params, getRequestSiteConfig()]);
   const haber = await findNews(slug);
   const title = haber?.title || titleFromSlug(slug);
-  const summary = haber ? haber.subtitle || haber.description || stripHtml(haber.content || '') : '';
+  const summary = haber ? metaSummary(haber) : '';
   const description = summary
     ? shorten(summary, 155)
     : shorten(`${site.name} blog: ${title}. Yeminli tercüme, noter onaylı tercüme ve resmi evrak süreçleri hakkında bilgi alın.`, 155);
 
   return createSeoMetadata({
-    title,
+    title: fitTitle(title),
     description,
     path: `/haberler/${slug}`,
     image: imageFor(haber) || '/beyvip/hero.png',
