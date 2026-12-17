@@ -70,6 +70,22 @@ const services = [
     highlights: ['Sözleşmeler', 'Vekaletnameler', 'Şirket evrakları'],
     image: '/beyvip/legal.png',
   },
+  {
+    slug: 'apostil-tercume',
+    icon: FiFileText,
+    title: 'Apostil Tercüme',
+    description: 'Yurt dışında kullanılacak belgelerde apostil şerhiyle birlikte yeminli tercüme.',
+    highlights: ['Apostil şerhi', 'Doğru sıralama', 'Yurt dışı geçerlilik'],
+    image: '/beyvip/legal.png',
+  },
+  {
+    slug: 'online-yeminli-tercume',
+    icon: FiGlobe,
+    title: 'Online Yeminli Tercüme',
+    description: 'Belgenizi online gönderin, yeminli tercüman kaşeli tercümeyi dijital teslim alın.',
+    highlights: ['WhatsApp / e-posta', 'Dijital teslim', 'Şehir dışı ve yurt dışı'],
+    image: '/beyvip/passport.png',
+  },
 ] as const;
 
 const ServicesPage = async () => {

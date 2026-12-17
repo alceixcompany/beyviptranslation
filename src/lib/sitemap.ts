@@ -92,6 +92,8 @@ export function getServiceEntries(site: SiteConfig = siteConfig): MetadataRoute.
     '/hizmetlerimiz/diploma-transkript-tercumesi',
     '/hizmetlerimiz/vize-evraklari-tercumesi',
     '/hizmetlerimiz/hukuki-tercume',
+    '/hizmetlerimiz/apostil-tercume',
+    '/hizmetlerimiz/online-yeminli-tercume',
   ].map((path) => ({
     url: absoluteSitemapUrl(path, site),
     lastModified: new Date(),

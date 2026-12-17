@@ -88,11 +88,22 @@ const ServiceAreasPage = () => {
 
   if (loading) {
     return (
-      <div className="lale-dark-section min-h-screen flex items-center justify-center">
+      <div className="page-flow min-h-screen bg-[var(--lale-emerald-deep)]">
+        {/* SEO: başlık (H1) yüklenirken de ilk HTML'de görünür (ALCEIX) */}
+        <PageHero
+          eyebrow="Hizmet Alanlarımız"
+          title={<>Hizmet<br />bölgelerimiz</>}
+          description="İstanbul ve Türkiye genelinde belge gönderimiyle ilerleyen tercüme hizmet alanlarımızı inceleyin."
+          image="/beyvip/hero.png"
+          imageAlt="BEYVIP Translation Office hizmet alanları"
+          align="center"
+        />
+        <div className="lale-dark-section min-h-[40vh] flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-[var(--lale-gold)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-[rgba(251,250,246,0.72)]">Yükleniyor...</p>
         </div>
+      </div>
       </div>
     );
   }
@@ -140,17 +151,10 @@ const ServiceAreasPage = () => {
           {serviceAreas.length === 0 ? (
             <div className="text-center py-12">
               <div className="text-6xl mb-4">🏗️</div>
-              <h3 className="text-xl font-semibold text-[var(--lale-ivory)] mb-2">Henüz Hizmet Bölgesi Eklenmemiş</h3>
-              <p className="text-[rgba(251,250,246,0.68)]">Admin panelinden hizmet bölgeleri ekleyebilirsiniz.</p>
+              <h3 className="text-xl font-semibold text-[var(--lale-ivory)] mb-2">Hizmet Bölgelerimiz Güncelleniyor</h3>
+              <p className="text-[rgba(251,250,246,0.68)]">Hizmet alanlarımız için bizimle iletişime geçebilirsiniz.</p>
               
-              {/* Debug Info */}
-              <div className="mt-6 p-4 bg-[rgba(251,250,246,0.06)] rounded-lg text-left max-w-2xl mx-auto border border-[rgba(212,175,55,0.14)]">
-                <h4 className="font-semibold text-[var(--lale-gold)] mb-2">Debug Bilgisi:</h4>
-                <p className="text-sm text-[rgba(251,250,246,0.68)]">Loading: {loading.toString()}</p>
-                <p className="text-sm text-[rgba(251,250,246,0.68)]">Service Areas Count: {serviceAreas.length}</p>
-                <p className="text-sm text-[rgba(251,250,246,0.68)]">Error: {error || 'None'}</p>
-                
-              </div>
+
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

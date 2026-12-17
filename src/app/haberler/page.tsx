@@ -108,11 +108,21 @@ const NewsPage = () => {
 
   if (loading) {
     return (
-      <div className="lale-dark-section min-h-screen flex items-center justify-center">
+      <div className="page-flow min-h-screen bg-[var(--lale-emerald-deep)]">
+        {/* SEO: başlık (H1) yüklenirken de ilk HTML'de görünür (ALCEIX) */}
+        <PageHero
+          eyebrow="Tercüme Rehberi"
+          title={<>Haberler<br />& duyurular</>}
+          description="Resmi evrak, vize, pasaport ve noter onaylı tercüme süreçleriyle ilgili kısa rehberleri takip edin."
+          image="/beyvip/hero.png"
+          imageAlt="BEYVIP Translation Office haberler"
+        />
+        <div className="lale-dark-section min-h-[40vh] flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-[var(--lale-gold)] border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-[rgba(251,250,246,0.72)] font-medium tracking-widest uppercase text-xs">Icerikler Yukleniyor</p>
+          <p className="text-[rgba(251,250,246,0.72)] font-medium tracking-widest uppercase text-xs">İçerikler Yükleniyor</p>
         </div>
+      </div>
       </div>
     );
   }
